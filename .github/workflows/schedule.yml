@@ -1,5 +1,6 @@
 name: Harmonogram co 30 minut (5x)
 
+# odswiezenie rejestracji harmonogramu
 on:
   schedule:
     - cron: "13,43 * * * *"

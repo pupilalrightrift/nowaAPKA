@@ -1,0 +1,44 @@
+name: Harmonogram co 30 minut (5x)
+
+on:
+  schedule:
+    - cron: "13,43 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  run-task:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pobranie repozytorium
+        uses: actions/checkout@v4
+
+      - name: Konfiguracja Pythona
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Uruchomienie skryptu
+        run: python app.py
+
+      - name: Zapis wynikow do repozytorium
+        run: |
+          git config --local user.name "github-actions[bot]"
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git add log.txt run_count.txt
+          git diff --quiet --cached || git commit -m "Automatyczne uruchomienie: $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git push
+
+      - name: Wylaczenie harmonogramu po 5 uruchomieniach
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          COUNT=$(cat run_count.txt)
+          echo "Aktualna liczba uruchomien: $COUNT"
+          if [ "$COUNT" -ge 5 ]; then
+            echo "Osiagnieto 5 uruchomien, wylaczam harmonogram."
+            gh workflow disable "schedule.yml" --repo "${{ github.repository }}"
+          fi
